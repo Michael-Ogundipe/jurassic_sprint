@@ -82,3 +82,42 @@ bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
 }
 ```
 
+## Adding Obstacle to the Game
+
+Now that we have the player jumping, let's add some obstacles for the player to jump over.
+
+Create a new file `obstacle.dart` in the `lib/components` directory.
+
+```dart
+class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
+
+  double speed = 300; // pixels/sec - how fast obstacles move left
+
+  Obstacle({required Vector2 position})
+      : super(
+    size: Vector2(40, 60),
+    position: position,
+    anchor: Anchor.bottomCenter,
+  );
+
+  @override
+  Future<void> onLoad() async {
+    sprite = await Sprite.load('cactus.png');
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+
+    // Move obstacle to the left
+    position.x -= speed * dt;
+
+    // Remove obstacle when it goes off screen
+    if (position.x < -size.x) {
+      removeFromParent();
+    }
+  }
+
+}
+```
+// add the obstacle to the game

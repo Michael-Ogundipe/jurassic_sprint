@@ -17,6 +17,7 @@ class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
     sprite = await Sprite.load('cactus.png');
   }
 
+
   @override
   void update(double dt) {
     super.update(dt);
@@ -28,6 +29,8 @@ class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
     if (position.x < -size.x) {
       removeFromParent();
     }
+
+
   }
 
 }
