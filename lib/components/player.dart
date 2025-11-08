@@ -69,3 +69,7 @@ class Player extends SpriteComponent with HasGameReference<MyGame>, KeyboardHand
     return true;
   }
 }
+
+
+
+

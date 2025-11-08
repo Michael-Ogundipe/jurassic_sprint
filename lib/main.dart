@@ -1,9 +1,7 @@
 import 'package:flame/components.dart';
-import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flame/input.dart';
 import 'package:flutter/material.dart';
-import 'package:jurassicsprint/components/obstacle.dart';
 
 import 'components/obstacle_spawner.dart';
 import 'components/player.dart';

@@ -3,7 +3,68 @@
 A new Flutter project.
 
 
+Step 1: 
+Creating a flutter project
 
+```bash
+flutter create game_name --empty 
+```
+
+Step 2:
+- Add flame dependency to pubspec.yaml
+- Add assets folder and images
+- Image asset link: https://shorturl.at/c2LIp
+```yaml
+dependencies:
+  flame: ^ current_version
+
+flutter:
+    assets:
+      - assets/images/
+
+```
+
+Step 3:
+Update main.dart to run the game
+
+```dart
+void main() {
+  final myGame = FlameGame();
+  runApp(GameWidget(game: MyGame()));
+}
+
+```
+Step 4: Update MyGame class and add the world. 
+
+```dart
+ @override
+  Future<void> onLoad() async {
+    final bg = SpriteComponent()
+      ..sprite = await loadSprite('bg.png')
+      ..size = size;
+
+    add(bg);
+
+  }
+```
+
+Step 5: Adding the Player Component
+
+```dart
+class Player extends SpriteComponent with HasGameReference<MyGame>, KeyboardHandler {
+  Player() : super();
+  
+  @override
+  Future<void> onLoad() async {
+    sprite = await Sprite.load('dino.png');
+
+    size = Vector2(100, 100);
+    position = Vector2(0, game.size.y - size.y);
+    
+  }
+
+}
+```
 
 
 After adding a player to the game, we now add the jumping effect with gravity.
@@ -121,3 +182,36 @@ class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
 }
 ```
 // add the obstacle to the game
+
+Next step, add the obstacle spawner. 
+
+```dart
+class ObstacleSpawner extends Component with HasGameReference<MyGame> {
+
+  double spawnTimer = 0;
+  double spawnInterval = 2.0;
+  final Random random = Random();
+
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+
+
+      spawnTimer += dt;
+
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        // Randomize spawn interval for variety
+        spawnInterval = 1.5 + random.nextDouble() * 1.5; // 1.5 to 3 seconds
+
+        // Spawn obstacle at right side of screen
+        final obstacle = Obstacle(
+          position: Vector2(game.size.x + 20, game.size.y - 10),
+        );
+        game.add(obstacle);
+      }
+
+  }
+}
+```
