@@ -1,36 +1,50 @@
+import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:jurassicsprint/main.dart';
 
-class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
+import '../jurassic_sprint_game.dart';
 
-  double speed = 300; // pixels/sec - how fast obstacles move left
+class Obstacle extends SpriteComponent
+    with HasGameReference<JurassicSprintGame>, CollisionCallbacks {
+  static const double speed = 300;
 
   Obstacle({required Vector2 position})
       : super(
-    size: Vector2(40, 60),
-    position: position,
-    anchor: Anchor.bottomCenter,
-  );
+          size: Vector2(50, 50),
+          position: position,
+          anchor: Anchor.bottomCenter,
+        );
 
   @override
   Future<void> onLoad() async {
-    sprite = await Sprite.load('cactus.png');
+    sprite = await Sprite.load('optimized/cactus.png');
+    final imageAspectRatio = sprite!.image.width / sprite!.image.height;
+    size = Vector2(50, 50 / imageAspectRatio);
+    add(
+      RectangleHitbox.relative(
+        Vector2(0.72, 0.8),
+        parentSize: size,
+        position: Vector2(size.x * 0.14, size.y * 0.1),
+        collisionType: CollisionType.passive,
+      ),
+    );
   }
-
 
   @override
   void update(double dt) {
     super.update(dt);
+    if (!game.isRunning) {
+      return;
+    }
 
-    // Move obstacle to the left
     position.x -= speed * dt;
-
-    // Remove obstacle when it goes off screen
     if (position.x < -size.x) {
       removeFromParent();
     }
-
-
   }
 
+  @override
+  void onRemove() {
+    game.forgetObstacle(this);
+    super.onRemove();
+  }
 }
