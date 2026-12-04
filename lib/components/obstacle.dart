@@ -2,17 +2,16 @@ import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 
 import '../jurassic_sprint_game.dart';
+import '../game_rules.dart';
 
 class Obstacle extends SpriteComponent
     with HasGameReference<JurassicSprintGame>, CollisionCallbacks {
-  static const double speed = 300;
-
   Obstacle({required Vector2 position})
-      : super(
-          size: Vector2(50, 50),
-          position: position,
-          anchor: Anchor.bottomCenter,
-        );
+    : super(
+        size: Vector2(50, 50),
+        position: position,
+        anchor: Anchor.bottomCenter,
+      );
 
   @override
   Future<void> onLoad() async {
@@ -36,7 +35,7 @@ class Obstacle extends SpriteComponent
       return;
     }
 
-    position.x -= speed * dt;
+    position.x -= GameRules.obstacleSpeed(game.score) * dt;
     if (position.x < -size.x) {
       removeFromParent();
     }

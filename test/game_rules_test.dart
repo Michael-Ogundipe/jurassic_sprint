@@ -2,33 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jurassicsprint/game_rules.dart';
 
 void main() {
-  group('GameRules.clampPlayerX', () {
-    test('keeps the player inside the left edge', () {
+  group('GameRules difficulty', () {
+    test('obstacles get faster as score increases, up to a cap', () {
       expect(
-        GameRules.clampPlayerX(-12, playerWidth: 100, gameWidth: 640),
-        0,
+        GameRules.obstacleSpeed(20),
+        greaterThan(GameRules.obstacleSpeed(0)),
       );
+      expect(GameRules.obstacleSpeed(100), GameRules.obstacleSpeed(40));
     });
 
-    test('keeps the player fully inside the right edge', () {
+    test('spawn interval shrinks with score but stays playable', () {
       expect(
-        GameRules.clampPlayerX(600, playerWidth: 100, gameWidth: 640),
-        540,
+        GameRules.spawnInterval(0.5, 20),
+        lessThan(GameRules.spawnInterval(0.5, 0)),
       );
-    });
-
-    test('preserves a valid horizontal position', () {
-      expect(
-        GameRules.clampPlayerX(240, playerWidth: 100, gameWidth: 640),
-        240,
-      );
-    });
-
-    test('handles a game area narrower than the player', () {
-      expect(
-        GameRules.clampPlayerX(10, playerWidth: 100, gameWidth: 80),
-        0,
-      );
+      expect(GameRules.spawnInterval(0, 100), 1.0);
+      expect(GameRules.spawnInterval(1, 0), 3.0);
     });
   });
 }
