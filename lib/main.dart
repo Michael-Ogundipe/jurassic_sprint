@@ -9,10 +9,25 @@ void main() {
   runApp(JurassicSprintApp(game: game));
 }
 
-class JurassicSprintApp extends StatelessWidget {
+class JurassicSprintApp extends StatefulWidget {
   const JurassicSprintApp({super.key, required this.game});
 
   final JurassicSprintGame game;
+
+  @override
+  State<JurassicSprintApp> createState() => _JurassicSprintAppState();
+}
+
+class _JurassicSprintAppState extends State<JurassicSprintApp> {
+  final FocusNode _gameFocusNode = FocusNode(debugLabel: 'Game controls');
+
+  JurassicSprintGame get game => widget.game;
+
+  @override
+  void dispose() {
+    _gameFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,28 +39,31 @@ class JurassicSprintApp extends StatelessWidget {
           child: AspectRatio(
             aspectRatio: 16 / 9,
             child: Focus(
+              focusNode: _gameFocusNode,
               autofocus: true,
               onKeyEvent: (node, event) {
                 if (event is KeyDownEvent) {
-                  game.handleKey(event.logicalKey);
-                  return KeyEventResult.handled;
+                  final key = event.logicalKey;
+                  final isGameKey =
+                      key == LogicalKeyboardKey.space ||
+                      key == LogicalKeyboardKey.arrowUp ||
+                      key == LogicalKeyboardKey.keyP ||
+                      key == LogicalKeyboardKey.escape;
+                  if (isGameKey) {
+                    game.handleKey(key);
+                    return KeyEventResult.handled;
+                  }
                 }
                 return KeyEventResult.ignored;
               },
-              child: Builder(
-                builder: (context) => Stack(
+              child: Listener(
+                onPointerDown: (_) => _gameFocusNode.requestFocus(),
+                child: Stack(
                   fit: StackFit.expand,
                   children: [
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTapDown: (details) {
-                        if (details.globalPosition.dx >=
-                            MediaQuery.sizeOf(context).width - 72) {
-                          game.togglePause();
-                        } else {
-                          game.handleTap();
-                        }
-                      },
+                      onTap: game.handleTap,
                       child: GameWidget<JurassicSprintGame>(
                         game: game,
                         loadingBuilder: (_) => const ColoredBox(
@@ -89,21 +107,18 @@ class JurassicSprintApp extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      top: 0,
-                      right: 0,
-                      child: IgnorePointer(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: DecoratedBox(
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFE8DDFB),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Icon(Icons.pause_rounded),
-                            ),
+                      top: 6,
+                      right: 8,
+                      child: Material(
+                        color: const Color(0xFFE8DDFB),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: game.togglePause,
+                          child: const SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(Icons.pause_rounded),
                           ),
                         ),
                       ),
