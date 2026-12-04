@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flame: ^1.33.0
+  flame: ^1.38.2
 
 dev_dependencies:
   flutter_test:
@@ -19,5 +19,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/
-    - assets/images/
+    - assets/images/optimized/bg.png
+    - assets/images/optimized/dino.png
+    - assets/images/optimized/cactus.png
