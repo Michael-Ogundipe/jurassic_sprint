@@ -1,5 +1,6 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'jurassic_sprint_game.dart';
 
@@ -22,32 +23,93 @@ class JurassicSprintApp extends StatelessWidget {
         body: Center(
           child: AspectRatio(
             aspectRatio: 16 / 9,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: game.handleTap,
-              child: GameWidget<JurassicSprintGame>(
-                game: game,
-                loadingBuilder: (_) => const ColoredBox(
-                  color: Color(0xFF1E2427),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                errorBuilder: (_, error) => ColoredBox(
-                  color: const Color(0xFF1E2427),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        error.toString(),
-                        style: const TextStyle(color: Colors.white),
-                        textAlign: TextAlign.center,
+            child: Focus(
+              autofocus: true,
+              onKeyEvent: (node, event) {
+                if (event is KeyDownEvent) {
+                  game.handleKey(event.logicalKey);
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.ignored;
+              },
+              child: Builder(
+                builder: (context) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) {
+                        if (details.globalPosition.dx >=
+                            MediaQuery.sizeOf(context).width - 72) {
+                          game.togglePause();
+                        } else {
+                          game.handleTap();
+                        }
+                      },
+                      child: GameWidget<JurassicSprintGame>(
+                        game: game,
+                        loadingBuilder: (_) => const ColoredBox(
+                          color: Color(0xFF1E2427),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                        errorBuilder: (_, error) => ColoredBox(
+                          color: const Color(0xFF1E2427),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                error.toString(),
+                                style: const TextStyle(color: Colors.white),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ),
+                        overlayBuilderMap: {
+                          startOverlayId: (context, game) =>
+                              SprintStatusOverlay(
+                                title: 'JURASSIC SPRINT',
+                                message:
+                                    'Jump over the cacti and keep running.',
+                                buttonLabel: 'Start run',
+                                hint: 'Tap or press Space to jump',
+                                onPressed: game.startRun,
+                              ),
+                          pauseOverlayId: (context, game) =>
+                              SprintStatusOverlay(
+                                title: 'PAUSED',
+                                message: 'Take a breath. Your run is waiting.',
+                                buttonLabel: 'Resume',
+                                hint: 'Tap or press P to continue',
+                                onPressed: game.resume,
+                              ),
+                          gameOverOverlayId: (context, game) =>
+                              GameOverOverlay(game: game),
+                        },
                       ),
                     ),
-                  ),
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE8DDFB),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Icon(Icons.pause_rounded),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                overlayBuilderMap: {
-                  gameOverOverlayId: (context, game) =>
-                      GameOverOverlay(game: game),
-                },
               ),
             ),
           ),
@@ -57,10 +119,63 @@ class JurassicSprintApp extends StatelessWidget {
   }
 }
 
+class SprintStatusOverlay extends StatelessWidget {
+  const SprintStatusOverlay({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.buttonLabel,
+    required this.hint,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String message;
+  final String buttonLabel;
+  final String hint;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => _OverlayCard(
+    title: title,
+    body: message,
+    buttonLabel: buttonLabel,
+    hint: hint,
+    onPressed: onPressed,
+  );
+}
+
 class GameOverOverlay extends StatelessWidget {
   const GameOverOverlay({super.key, required this.game});
 
   final JurassicSprintGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    return _OverlayCard(
+      title: 'RUN OVER',
+      body: 'Score: ${game.score}    Best: ${game.bestScore}',
+      buttonLabel: 'Run again',
+      hint: 'Tap or press Space to restart',
+      onPressed: game.restartAndStart,
+    );
+  }
+}
+
+class _OverlayCard extends StatelessWidget {
+  const _OverlayCard({
+    required this.title,
+    required this.body,
+    required this.buttonLabel,
+    required this.hint,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String body;
+  final String buttonLabel;
+  final String hint;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -76,8 +191,8 @@ class GameOverOverlay extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'RUN OVER',
+                  Text(
+                    title,
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -85,16 +200,15 @@ class GameOverOverlay extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('Score: ${game.score}'),
-                  Text('Best: ${game.bestScore}'),
+                  Text(body),
                   const SizedBox(height: 18),
                   FilledButton.icon(
-                    onPressed: game.restart,
+                    onPressed: onPressed,
                     icon: const Icon(Icons.replay),
-                    label: const Text('Run again'),
+                    label: Text(buttonLabel),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Press Space or tap to restart'),
+                  Text(hint),
                 ],
               ),
             ),
