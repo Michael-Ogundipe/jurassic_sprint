@@ -1,26 +1,21 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flutter/services.dart';
+import 'dart:math';
 
-import '../game_rules.dart';
 import '../jurassic_sprint_game.dart';
 import 'obstacle.dart';
+import 'jump_dust.dart';
 
 class Player extends SpriteComponent
-    with
-        HasGameReference<JurassicSprintGame>,
-        KeyboardHandler,
-        CollisionCallbacks {
-  Player() : super();
-
-  double speed = 200;
-  final Set<LogicalKeyboardKey> _keysPressed = {};
+    with HasGameReference<JurassicSprintGame>, CollisionCallbacks {
+  Player() : super(anchor: Anchor.bottomLeft);
 
   double velocityY = 0;
   final double gravity = 800;
   final double jumpStrength = -400;
   double groundLevel = 0;
   bool isOnGround = true;
+  double _runTime = 0;
 
   @override
   Future<void> onLoad() async {
@@ -38,17 +33,19 @@ class Player extends SpriteComponent
   }
 
   void reset() {
-    position = Vector2(32, game.groundY - size.y);
-    groundLevel = position.y;
+    position = Vector2(32, game.groundY);
+    groundLevel = game.groundY;
     velocityY = 0;
     isOnGround = true;
-    _keysPressed.clear();
+    angle = 0;
+    scale = Vector2.all(1);
   }
 
   void jump() {
     if (game.isRunning && isOnGround) {
       velocityY = jumpStrength;
       isOnGround = false;
+      game.add(JumpDust(position: Vector2(position.x + 38, position.y - 4)));
     }
   }
 
@@ -59,11 +56,9 @@ class Player extends SpriteComponent
       return;
     }
 
-    if (_keysPressed.contains(LogicalKeyboardKey.keyA)) {
-      position.x -= speed * dt;
-    }
-    if (_keysPressed.contains(LogicalKeyboardKey.keyD)) {
-      position.x += speed * dt;
+    _runTime += dt;
+    if (isOnGround) {
+      angle = sin(_runTime * 18) * 0.025;
     }
 
     velocityY += gravity * dt;
@@ -76,12 +71,6 @@ class Player extends SpriteComponent
     } else {
       isOnGround = false;
     }
-
-    position.x = GameRules.clampPlayerX(
-      position.x,
-      playerWidth: size.x,
-      gameWidth: game.size.x,
-    );
   }
 
   @override
@@ -93,26 +82,5 @@ class Player extends SpriteComponent
       game.endRun();
     }
     super.onCollisionStart(intersectionPoints, other);
-  }
-
-  @override
-  bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
-    _keysPressed
-      ..clear()
-      ..addAll(keysPressed);
-
-    final isJumpKey = event.logicalKey == LogicalKeyboardKey.space ||
-        event.logicalKey == LogicalKeyboardKey.keyW ||
-        event.logicalKey == LogicalKeyboardKey.enter;
-
-    if (event is KeyDownEvent && isJumpKey) {
-      if (game.isGameOver) {
-        game.restart();
-      } else {
-        jump();
-      }
-    }
-
-    return true;
   }
 }
