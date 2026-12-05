@@ -1,217 +1,124 @@
-# jurassicsprint
+# Prompt & Play: Building Games with AI and Flutter
 
-A new Flutter project.
+Welcome! In this session, we’ll take a small game idea and work through the engineering decisions that turn it into a playable experience.
 
+We’ll use **Gemini**, **Antigravity**, **Flutter**, and **Flame** to develop **Jurassic Sprint**, a simple 2D runner. You can follow along without a laptop or game-development experience. If you do have a computer set up for Flutter, you can try the steps yourself as we go.
 
-Step 1: 
-Creating a flutter project
+## What you’ll learn
+
+By the end, you should be able to:
+
+- Describe a feature clearly before asking an AI coding agent to build it
+- Turn a product requirement into a small technical plan
+- Break a larger feature into focused prompts and implementation steps
+- Review AI-generated changes instead of accepting them blindly
+- Check behavior through both automated tests and real play
+
+## Our workflow
+
+We’ll follow this path from idea to playable game:
+
+**Idea → PRD → architecture → task breakdown → implementation → playtest → tests and refinement**
+
+At each step, pause to understand the decision before moving on. The prompts below are examples to adapt, not magic phrases.
+
+### 1. Turn the idea into a PRD
+
+Start by describing the game idea and asking questions. Agree on what the game should do before asking the agent to write code.
+
+A useful PRD records:
+
+- Who is playing and what they do
+- The core game loop and controls
+- What is included in the first version
+- What is out of scope
+- Acceptance criteria that can be checked by playing or testing
+
+**Prompt to try**
+
+> Help me shape this idea into a small offline-first 2D runner using Flutter and Flame: [describe your idea]. Ask clarifying questions first. Then write a concise PRD with the core loop, controls, scope, non-goals, and acceptance criteria. Do not write code yet.
+
+### 2. Plan the architecture
+
+Use the agreed PRD to decide which parts the game needs and what each part owns. For Jurassic Sprint, that includes the player, obstacles, obstacle spawner, game rules, game session, and interface.
+
+**Prompt to try**
+
+> Based on this approved PRD, propose a small Flutter and Flame architecture. List the components, each component’s responsibility, how game state flows, and any important risks. Do not implement it yet.
+
+### 3. Break the work into manageable tasks
+
+Ask for small steps with clear outcomes. Build a playable slice first, then add features such as obstacles, collisions, scoring, pause, and saved best score.
+
+**Prompt to try**
+
+> Break this architecture into small implementation tasks. For each task, include dependencies, acceptance criteria, and a practical way to verify it. Order the tasks so the game stays playable as we build.
+
+### 4. Implement one task at a time
+
+Give the agent the current task, relevant project files, and its acceptance criteria. Keep the change focused. After each task, inspect the diff and run the app before moving on.
+
+**Prompt to try**
+
+> Implement only the next agreed task: [task]. Follow the existing project structure and acceptance criteria. Keep the change focused. Afterward, summarize the files changed and how I can verify the behavior.
+
+### 5. Play the game and report what you observe
+
+Try the controls, collide with obstacles, pause, resume, and restart. Describe the behavior you actually saw. Clear observations help the agent diagnose problems.
+
+**Prompt to try**
+
+> I played the game and observed: [steps and result]. The expected behavior was: [expectation]. Inspect the relevant code, explain the likely cause, and suggest the smallest fix.
+
+### 6. Verify and refine
+
+Use automated tests for rules and state, and play the game to check the experience. Tests can confirm defined behavior; playing can reveal awkward timing or interactions that tests don’t cover.
+
+**Prompt to try**
+
+> Review this change against the acceptance criteria. Identify what is still missing and suggest focused tests. Don’t make unrelated changes.
+
+## Jurassic Sprint
+
+Jurassic Sprint is an offline-first, one-button runner. Keep the dinosaur moving, jump over cacti, and try to beat your best score.
+
+- **Tap** or press **Space/Up** to start and jump
+- Press **P/Escape** or use the pause button to pause and resume
+- Choose **Run again** after game over
+- The game saves your best score on this device
+
+## Follow along on your computer
+
+You don’t need a computer to participate. If you want to run the project yourself, install the Flutter SDK and use a browser target supported by Flutter.
+
+Clone this repository and start the game:
 
 ```bash
-flutter create game_name --empty 
+git clone https://github.com/Michael-Ogundipe/jurassic_sprint.git
+cd jurassic_sprint
+flutter pub get
+flutter run -d chrome
 ```
 
-Step 2:
-- Add flame dependency to pubspec.yaml
-- Add assets folder and images
-- Image asset link: https://shorturl.at/c2LIp
-```yaml
-dependencies:
-  flame: ^ current_version
+Check the code with:
 
-flutter:
-    assets:
-      - assets/images/
-
+```bash
+flutter analyze
+flutter test
 ```
 
-Step 3:
-Update main.dart to run the game
+## Find your way around the project
 
-```dart
-void main() {
-  final myGame = FlameGame();
-  runApp(GameWidget(game: MyGame()));
-}
+- `lib/main.dart` — app screen, keyboard focus, pause button, and status overlays
+- `lib/jurassic_sprint_game.dart` — game lifecycle, input actions, scoring, and saved best score
+- `lib/game_session.dart` — ready, running, paused, and game-over states
+- `lib/game_rules.dart` — score-based obstacle speed and spawn timing
+- `lib/components/player.dart` — player jump physics and collisions
+- `lib/components/obstacle.dart` — obstacle movement and collisions
+- `lib/components/obstacle_spawner.dart` — obstacle spawning
+- `lib/components/jump_dust.dart` — visual feedback when the player jumps
+- `test/` — tests for game rules and session state
 
-```
-Step 4: Update MyGame class and add the world. 
+## Keep exploring
 
-```dart
- @override
-  Future<void> onLoad() async {
-    final bg = SpriteComponent()
-      ..sprite = await loadSprite('bg.png')
-      ..size = size;
-
-    add(bg);
-
-  }
-```
-
-Step 5: Adding the Player Component
-
-```dart
-class Player extends SpriteComponent with HasGameReference<MyGame>, KeyboardHandler {
-  Player() : super();
-  
-  @override
-  Future<void> onLoad() async {
-    sprite = await Sprite.load('dino.png');
-
-    size = Vector2(100, 100);
-    position = Vector2(0, game.size.y - size.y);
-    
-  }
-
-}
-```
-
-
-After adding a player to the game, we now add the jumping effect with gravity.
-
-```dart
- double speed = 200;
-  final Set<LogicalKeyboardKey> _keysPressed = {};
-
-  // Jump variables
-  double velocityY = 0; // The player's vertical speed
-  double gravity = 800; // The downward pull (force of gravity)
-  double jumpStrength = -400; // The initial upward force when jumping
-  double groundLevel = 0; // The Y position of the ground
-  bool isOnGround = true; // To check if the player is on the ground
-  
-  
-```
-
-Next add update the onLoad with the ground level property.
-
-```dart
- groundLevel = position.y; // Set ground level to the initial Y position of the player
-```
-
-Add the update method to update the player position based on gravity and jumping. 
-
-
-```dart
- @override
-  void update(double dt) {
-    super.update(dt);
-
-    // Horizontal movement
-    if (_keysPressed.contains(LogicalKeyboardKey.keyA)) {
-      position.x -= speed * dt;
-    }
-    if (_keysPressed.contains(LogicalKeyboardKey.keyD)) {
-      position.x += speed * dt;
-    }
-
-    // Apply gravity
-    velocityY += gravity * dt;
-    position.y += velocityY * dt;
-
-    // Ground collision
-    if (position.y >= groundLevel) {
-      position.y = groundLevel;
-      velocityY = 0;
-      isOnGround = true;
-    } else {
-      isOnGround = false;
-    }
-
-    // Keep player within horizontal screen bounds
-    position.x = position.x.clamp(size.x / 2, game.size.x - size.x / 2);
-  }
-```
-
-Next, we will add the onKeyEvent method to handle jumping and horizontal movement from the keyboard.
-
-```dart
-
-@override
-bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
-  _keysPressed.clear();
-  _keysPressed.addAll(keysPressed);
-
-  if (event is KeyDownEvent && isOnGround) {
-    if (event.logicalKey == LogicalKeyboardKey.space || event.logicalKey == LogicalKeyboardKey.keyW) {
-      velocityY = jumpStrength;
-      isOnGround = false;
-    }
-  }
-
-  return true;
-}
-```
-
-## Adding Obstacle to the Game
-
-Now that we have the player jumping, let's add some obstacles for the player to jump over.
-
-Create a new file `obstacle.dart` in the `lib/components` directory.
-
-```dart
-class Obstacle extends SpriteComponent with HasGameReference<MyGame> {
-
-  double speed = 300; // pixels/sec - how fast obstacles move left
-
-  Obstacle({required Vector2 position})
-      : super(
-    size: Vector2(40, 60),
-    position: position,
-    anchor: Anchor.bottomCenter,
-  );
-
-  @override
-  Future<void> onLoad() async {
-    sprite = await Sprite.load('cactus.png');
-  }
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-
-    // Move obstacle to the left
-    position.x -= speed * dt;
-
-    // Remove obstacle when it goes off screen
-    if (position.x < -size.x) {
-      removeFromParent();
-    }
-  }
-
-}
-```
-// add the obstacle to the game
-
-Next step, add the obstacle spawner. 
-
-```dart
-class ObstacleSpawner extends Component with HasGameReference<MyGame> {
-
-  double spawnTimer = 0;
-  double spawnInterval = 2.0;
-  final Random random = Random();
-
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-
-
-      spawnTimer += dt;
-
-      if (spawnTimer >= spawnInterval) {
-        spawnTimer = 0;
-        // Randomize spawn interval for variety
-        spawnInterval = 1.5 + random.nextDouble() * 1.5; // 1.5 to 3 seconds
-
-        // Spawn obstacle at right side of screen
-        final obstacle = Obstacle(
-          position: Vector2(game.size.x + 20, game.size.y - 10),
-        );
-        game.add(obstacle);
-      }
-
-  }
-}
-```
+Try applying the same workflow to another small game idea. Start with the player’s goal and the smallest playable loop, then plan, build, play, and improve one feature at a time.
